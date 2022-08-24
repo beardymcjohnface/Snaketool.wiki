@@ -1,5 +1,3 @@
-# Customising your Snaketool
-
 I've cookiecuttered the template, now what?
 
 First, install it as a python module `cd my_snektool && pip install -e .` so that you can easily run, rerun, rererun while developing your launcher.
