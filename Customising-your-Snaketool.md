@@ -64,8 +64,8 @@ That's it! The new options will be available within the Snakemake `config` dicti
      merge_config = {
          'input': _input,
          'output': output,
-+         'search': search,
-+         'temp': temp
++        'search': search,
++        'temp': temp
      }
      run_snakemake(
          snakefile_path=snake_base(os.path.join('workflow', 'Snakefile')),
@@ -82,11 +82,13 @@ That's it! The new options will be available within the Snakemake `config` dicti
 
 ## Adding new subcommands
 Adding new subcommands is relatively easy.
+Say we have a super simple Snakemake script for installing the databases such as this example:
+[https://gist.github.com/beardymcjohnface/9b26614536410addf42fc794dd4cab35](https://gist.github.com/beardymcjohnface/9b26614536410addf42fc794dd4cab35)
+
+Let's make it available with an install subcommand, e.g. `my_snaketool install ...`.
 Use run() as a template and strip out what you dont want.
-Say we have a super simple Snakemake script for installing the databases.
-Let's make it available with an install subcommand, e.g. `my_snaketool install ...`
 We will only keep the common options for running Snakemake.
-* Create an installation Snakemake script: `workflow/install.smk`
+* Create the installation Snakemake script: `workflow/install.smk`
 * Create new subcommand function (use 'run()' as a template): `install()`
 * Update the function doc string, which will become the help message for the subcommand
 
@@ -108,7 +110,7 @@ We will only keep the common options for running Snakemake.
 -        'temp': temp
 -    }
      run_snakemake(
-+        snakefile_path=snake_base(os.path.join('workflow', 'Install.smk')),
++        snakefile_path=snake_base(os.path.join('workflow', 'install.smk')),
 -        snakefile_path=snake_base(os.path.join('workflow', 'Snakefile')),
 -        configfile=configfile,
 -        merge_config=merge_config,
