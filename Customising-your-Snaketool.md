@@ -21,7 +21,7 @@ Let's add an option to define a temporary directory
          click.option('--output', help='Output directory', type=click.Path(),
                       default='my_snaketool.out', show_default=True),
 +        click.option('--temp', help='Directory for temporary files', type=click.Path(),
-+                     default='my_snaketool.out', show_default=True),
++                     default='my_snaketool.temp', show_default=True),
          click.option('--configfile', default='config.yaml', help='Custom config file', show_default=True),
          click.option('--threads', help='Number of threads to use', default=1, show_default=True),
          click.option('--use-conda/--no-use-conda', default=True, help='Use conda for Snakemake rules',
@@ -52,8 +52,6 @@ Most of the customisation you will probably want to do will be to add command li
 That's it! The new options will be available within the Snakemake `config` dictionary.
 
 ```diff
- ### Add new options to the run subcommand ###
-
  @click.command(epilog=help_message_extra, context_settings={"ignore_unknown_options": True})
  @click.option('--input', '_input', help='Input file/directory', type=str, required=True)
 +@click.option('--search', type=click.Choice(['fast', 'slow'], case_sensitive=False), default='fast', help='Search setting', show_default=True)
@@ -93,8 +91,6 @@ We will only keep the common options for running Snakemake.
 * Update the function doc string, which will become the help message for the subcommand
 
 ```diff
- ### Copy the run subcommand from above and adapt it for the new install subcommand ###
-
  @click.command(epilog=help_message_extra, context_settings={"ignore_unknown_options": True})
 -@click.option('--input', '_input', help='Input file/directory', type=str, required=True)
 -@click.option('--search', type=click.Choice(['fast', 'slow'], case_sensitive=False), default='fast', help='Search setting', show_default=True)
@@ -132,22 +128,74 @@ Note the order of commands is preserved in the click help message.
 +cli.add_command(install)
  cli.add_command(config)
 ```
-Check that it works:
-```text
-$ my_snaketool
 
-My Snaketool version 0.1.0
+## Adding Snakemake targets
+You may wish to add groups of targets to your Snakefile for defining different run stages.
+For instance, your pipeline might perform preprocessing and assembly. 
+You can define alternative top-level rules to let users run specific stages of the pipeline.
+Note: `target_rules` and the `targetRule` decorator is only needed for `print_targets`.
 
-Usage: my_snaketool [OPTIONS] COMMAND [ARGS]...
+```diff
+### In Snakefile ###
 
-  For more options, run: my_snaketool command --help
+ target_rules = []
+ def targetRule(fn):
+     assert fn.__name__.startswith('__')
+     target_rules.append(fn.__name__[2:])
+     return fn
 
-Options:
-  --help  Show this message and exit.
+ @targetRule
+ rule all:
+     input:
+         preprocessing_files,
+         assembly_files
 
-Commands:
-  run     Run My Snaketool
-  install Install databases
-  config  Copy the system default config file
++@targetRule
++rule preprocessing:
++    input:
++        preprocessing_files
++
++@targetRule
++rule assembly:
++    input:
++        assembly_files
 
+ @targetRule
+ rule print_targets:
+     run:
+         print("\nTop level rules are: \n", file=sys.stderr)
+         print("* " + "\n* ".join(target_rules) + "\n\n", file=sys.stderr)
+```
+
+You dont _need_ to change anything in the launcher for this new functionality to work.
+
+```bash
+my_snaketool run ... preprocessing
+```
+
+But you could update the help message to add the new available run stages.
+
+```diff
+### in __main__.py ###
+
+ help_message_extra = """
+ \b
+ CLUSTER EXECUTION:
+ my_snaketool run ... --profile [profile]
+ For information on Snakemake profiles see:
+ https://snakemake.readthedocs.io/en/stable/executing/cli.html#profiles
+ \b
+ RUN EXAMPLES:
+ Required:           my_snaketool run --input [file]
+ Specify threads:    my_snaketool run ... --threads [threads]
+ Disable conda:      my_snaketool run ... --no-use-conda 
+ Change defaults:    my_snaketool run ... --snake-default="-k --nolock"
+ Add Snakemake args: my_snaketool run ... --dry-run --keep-going --touch
+ Specify targets:    my_snaketool run ... all print_targets
+ Available targets:
+     all             Run everything (default)
++    preprocessing   Run preprocessing steps only
++    assembly        Run assembly steps only
+     print_targets   List available targets
+"""
 ```
