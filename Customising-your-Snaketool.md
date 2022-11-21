@@ -56,10 +56,9 @@ That's it! The new options will be available within the Snakemake `config` dicti
  @click.option('--input', '_input', help='Input file/directory', type=str, required=True)
 +@click.option('--search', type=click.Choice(['fast', 'slow'], case_sensitive=False), default='fast', help='Search setting', show_default=True)
  @common_options
--def run(_input, configfile, output, threads, use_conda, conda_frontend, conda_prefix, snake_default, snake_args, **kwargs):
-+def run(_input, search, temp, configfile, output, threads, use_conda, conda_frontend, conda_prefix, snake_default, snake_args, **kwargs):
+-def run(_input, output, **kwargs):
++def run(_input, search, temp, output, **kwargs):
      """Run My Snaketool"""
-     copy_config(configfile, system_config=snake_base(os.path.join('config', 'config.yaml')))
     
      merge_config = {
          'input': _input,
@@ -69,14 +68,8 @@ That's it! The new options will be available within the Snakemake `config` dicti
      }
      run_snakemake(
          snakefile_path=snake_base(os.path.join('workflow', 'Snakefile')),
-         configfile=configfile,
          merge_config=merge_config,
-         threads=threads,
-         use_conda=use_conda,
-         conda_frontend=conda_frontend,
-         conda_prefix=conda_prefix,
-         snake_default_args=snake_default,
-         snake_extra=snake_args,
+         **kwargs
      )
 ```
 
@@ -97,8 +90,8 @@ We will only keep the common options for running Snakemake.
 -@click.option('--input', '_input', help='Input file/directory', type=str, required=True)
 -@click.option('--search', type=click.Choice(['fast', 'slow'], case_sensitive=False), default='fast', help='Search setting', show_default=True)
  @common_options
-+def install(threads, use_conda, conda_frontend, conda_prefix, snake_default, snake_args, **kwargs):
--def run(_input, search, temp, configfile, output, threads, use_conda, conda_frontend, conda_prefix, snake_default, snake_args, **kwargs):
++def install(**kwargs):
+-def run(_input, search, temp, output, **kwargs):
 +    """Install databases"""
 -    """Run My Snaketool"""
 -    copy_config(configfile, system_config=snake_base(os.path.join('config', 'config.yaml')))
@@ -112,14 +105,8 @@ We will only keep the common options for running Snakemake.
      run_snakemake(
 +        snakefile_path=snake_base(os.path.join('workflow', 'install.smk')),
 -        snakefile_path=snake_base(os.path.join('workflow', 'Snakefile')),
--        configfile=configfile,
 -        merge_config=merge_config,
-         threads=threads,
-         use_conda=use_conda,
-         conda_frontend=conda_frontend,
-         conda_prefix=conda_prefix,
-         snake_default_args=snake_default,
-         snake_extra=snake_args,
+         **kwargs
      )
 ```
 Lastly, add this function name to click's list of commands.
